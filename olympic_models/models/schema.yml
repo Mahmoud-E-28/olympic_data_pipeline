@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_medals
+    description: "Olympic medals raw data after cleaning and renaming columns."
+    columns:
+      - name: sport_name
+        description: "The name of the Olympic sport."
+        tests:
+          - not_null
+
+      - name: games_info
+        description: "The year and host city of the Olympic games."
+        tests:
+          - not_null
