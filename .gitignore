@@ -1,0 +1,16 @@
+# Environments
+venv/
+.env
+
+# Data and Databases
+*.csv
+*.duckdb
+
+# Python
+__pycache__/
+*.pyc
+
+# dbt
+olympic_models/target/
+olympic_models/dbt_packages/
+olympic_models/logs/
