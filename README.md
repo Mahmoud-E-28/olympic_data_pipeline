@@ -1,45 +1,173 @@
-Overview
-========
+# 🏅 Olympic Data Pipeline
 
-Welcome to Astronomer! This project was generated after you ran 'astro dev init' using the Astronomer CLI. This readme describes the contents of the project, as well as how to run Apache Airflow on your local machine.
+End-to-end data engineering project — from raw Wikipedia CSV scraping to an interactive analytics dashboard powered by **DuckDB**, **dbt**, and **Dash**.
 
-Project Contents
-================
+---
 
-Your Astro project contains the following files and folders:
+## Architecture
 
-- dags: This folder contains the Python files for your Airflow DAGs. By default, this directory includes one example DAG:
-    - `example_astronauts`: This DAG shows a simple ETL pipeline example that queries the list of astronauts currently in space from the Open Notify API and prints a statement for each astronaut. The DAG uses the TaskFlow API to define tasks in Python, and dynamic task mapping to dynamically print a statement for each astronaut. For more on how this DAG works, see our [Getting started tutorial](https://www.astronomer.io/docs/learn/get-started-with-airflow).
-- Dockerfile: This file contains a versioned Astro Runtime Docker image that provides a differentiated Airflow experience. If you want to execute other commands or overrides at runtime, specify them here.
-- include: This folder contains any additional files that you want to include as part of your project. It is empty by default.
-- packages.txt: Install OS-level packages needed for your project by adding them to this file. It is empty by default.
-- requirements.txt: Install Python packages needed for your project by adding them to this file. It is empty by default.
-- plugins: Add custom or community plugins for your project to this file. It is empty by default.
-- airflow_settings.yaml: Use this local-only file to specify Airflow Connections, Variables, and Pools instead of entering them in the Airflow UI as you develop DAGs in this project.
+```
+Raw CSV Files (Wikipedia scraping)
+        ↓
+DuckDB Local Warehouse
+        ↓
+     dbt Models
+Staging → Dimension → Fact
+        ↓
+  Dash Dashboard (Python)
+  Interactive charts & filters
+```
 
-Deploy Your Project Locally
-===========================
+---
 
-Start Airflow on your local machine by running 'astro dev start'.
+## 🛠 Stack
 
-This command will spin up five Docker containers on your machine, each for a different Airflow component:
+| Layer | Tool |
+|---|---|
+| Storage & Query | DuckDB |
+| Transformation | dbt-duckdb |
+| Data Quality | dbt tests (schema.yml) |
+| Dashboard | Plotly Dash |
+| Orchestration | Local / Manual |
 
-- Postgres: Airflow's Metadata Database
-- Scheduler: The Airflow component responsible for monitoring and triggering tasks
-- DAG Processor: The Airflow component responsible for parsing DAGs
-- API Server: The Airflow component responsible for serving the Airflow UI and API
-- Triggerer: The Airflow component responsible for triggering deferred tasks
+---
 
-When all five containers are ready the command will open the browser to the Airflow UI at http://localhost:8080/. You should also be able to access your Postgres Database at 'localhost:5432/postgres' with username 'postgres' and password 'postgres'.
+## 📁 Project Structure
 
-Note: If you already have either of the above ports allocated, you can either [stop your existing Docker containers or change the port](https://www.astronomer.io/docs/astro/cli/troubleshoot-locally#ports-are-not-available-for-my-local-airflow-webserver).
+```
+olympic_data_project/
+├── data/
+│   └── olympics.csv              # Raw data scraped from Wikipedia
+├── include/olympic_models/
+│   ├── dbt_project.yml
+│   ├── profiles.yml
+│   └── models/
+│       ├── schema.yml
+│       ├── staging/
+│       │   └── stg_medals.sql
+│       ├── dim_sport.sql
+│       └── fact_medals.sql
+├── Dash.py
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
-Deploy Your Project to Astronomer
-=================================
+---
 
-If you have an Astronomer account, pushing code to a Deployment on Astronomer is simple. For deploying instructions, refer to Astronomer documentation: https://www.astronomer.io/docs/astro/deploy-code/
+## 🔄 ETL Flow
 
-Contact
-=======
+### 1. Source
+Raw Olympic medals data scraped from Wikipedia and stored as CSV, then loaded into DuckDB.
 
-The Astronomer CLI is maintained with love by the Astronomer team. To report a bug or suggest a change, reach out to our support.
+### 2. Staging — `stg_medals`
+- Clean column names
+- Cast data types
+- Filter null values
+
+### 3. Dimension — `dim_sport`
+Create a unique lookup table for sports.
+
+### 4. Fact Table — `fact_medals`
+Aggregate medals by country, sport, and year.
+
+### 5. Dashboard
+Dash reads directly from DuckDB and renders interactive visualizations.
+
+---
+
+## 🧪 Data Quality Tests
+
+Tests are defined in `schema.yml`.
+
+**Examples:**
+- `sport` column must not be null
+- `sport_id` must be unique and not null
+
+**Run tests:**
+```bash
+dbt test --project-dir include/olympic_models --profiles-dir include/olympic_models
+```
+
+---
+
+## 📊 dbt Lineage
+
+```
+CSV Source
+    ↓
+stg_medals
+    ↓
+dim_sport
+    ↓
+fact_medals
+```
+
+---
+
+## 🚀 How to Run
+
+**1. Clone the repository**
+```bash
+git clone https://github.com/Mahmoud-E-28/olympic_data_project.git
+cd olympic_data_project
+```
+
+**2. Create a virtual environment**
+```bash
+python -m venv .venv
+source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+```
+
+**3. Install dependencies**
+```bash
+pip install -r requirements.txt
+```
+
+**4. Run dbt models**
+```bash
+dbt run --project-dir include/olympic_models --profiles-dir include/olympic_models
+```
+
+**5. Run data quality tests**
+```bash
+dbt test --project-dir include/olympic_models --profiles-dir include/olympic_models
+```
+
+**6. Launch the dashboard**
+```bash
+python Dash.py
+```
+
+Open your browser at **http://127.0.0.1:8050**
+
+---
+
+## 📦 Requirements
+
+```
+pandas
+requests
+beautifulsoup4
+duckdb
+dbt-core
+dbt-duckdb
+dash
+```
+
+---
+
+## 📝 Notes
+
+- Data source is scraped from Wikipedia using BeautifulSoup and stored as CSV before processing.
+- The `.venv` directory is excluded from the repository to keep it lightweight.
+
+---
+
+## 👤 Author
+
+**Mahmoud Ehab**
+
+[![GitHub](https://github.com/Mahmoud-E-28)]
+[![LinkedIn](https://www.linkedin.com/in/mahmoud-ehab-data)]
+

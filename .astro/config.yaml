@@ -1,2 +1,8 @@
 project:
-    name: olympic-data-pipeline
+  name: olympic-data-pipeline
+webserver:
+  port: 8081
+postgres:
+  port: 5435
+triggerer:
+  port: 5436

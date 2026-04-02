@@ -1,37 +1,44 @@
-{{ config(materialized='table') }}
-
-
-with unpivoted_medals as (
-    select sport_name, games_info, event_name, gold_winner as medalist_name, 'Gold' as medal_type 
-    from {{ ref('stg_medals') }}
-    
-    union all
-    
-    select sport_name, games_info, event_name, silver_winner as medalist_name, 'Silver' as medal_type 
-    from {{ ref('stg_medals') }}
-    
-    union all
-    
-    select sport_name, games_info, event_name, bronze_winner as medalist_name, 'Bronze' as medal_type 
-    from {{ ref('stg_medals') }}
-),
-
-sports_dim as (
-    select * from {{ ref('dim_sport') }}
+with cleaned_data as (
+    select 
+        CASE 
+            WHEN sport_name = 'Men' THEN 'Athletics (Men)'
+            WHEN sport_name = 'Women' THEN 'Athletics (Women)'
+            ELSE COALESCE(sport_name, 'Unknown')
+        END as sport,
+        games as games_info,
+        gold_winner,
+        silver_winner,
+        bronze_winner
+    from {{ ref('stg_olympic_medals') }}
 )
 
 
-select
-   
-    row_number() over (order by u.games_info, s.sport_id) as medal_id,
-    s.sport_id,          
-    u.games_info,
-    u.medalist_name,
-    u.medal_type
-from unpivoted_medals u
+select 
+    sport, 
+    games_info, 
+    'Gold' as medal_type,
+    count(gold_winner) as medal_count
+from cleaned_data 
+group by sport, games_info 
 
-left join sports_dim s 
-    on u.sport_name = s.sport_name 
-    and u.event_name = s.event_name
+union all
 
-where u.medalist_name is not null
+
+select 
+    sport, 
+    games_info, 
+    'Silver' as medal_type,
+    count(silver_winner) as medal_count
+from cleaned_data 
+group by sport, games_info
+
+union all
+
+
+select 
+    sport, 
+    games_info, 
+    'Bronze' as medal_type,
+    count(bronze_winner) as medal_count
+from cleaned_data 
+group by sport, games_info

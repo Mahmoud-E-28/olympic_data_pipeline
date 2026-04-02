@@ -1,8 +1,10 @@
-astro
-.git
-.env
-airflow_settings.yaml
+.venv/
+__pycache__/
+.astro/
+target/
+dbt_packages/
 logs/
-.venv
-airflow.db
-airflow.cfg
+include/olympic_models/olympic.db
+include/olympic_models/olympic.db.wal
+*.csv
+.DS_Store

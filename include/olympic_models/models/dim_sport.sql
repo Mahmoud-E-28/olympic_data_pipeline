@@ -1,7 +1,7 @@
 {{ config(materialized='table') }}
 
 with stg_medals as (
-    select * from {{ ref('stg_medals') }}
+    select * from {{ ref('stg_olympic_medals') }}
 ),
 
 unique_sports as (

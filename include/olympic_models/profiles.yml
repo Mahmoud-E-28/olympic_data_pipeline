@@ -1,0 +1,10 @@
+olympic_models:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+     
+      path: 'olympic.db' 
+      threads: 1
+      extensions:
+        - parquet

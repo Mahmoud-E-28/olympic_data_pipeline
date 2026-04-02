@@ -1,15 +1,41 @@
 version: 2
 
 models:
-  - name: stg_medals
-    description: "Olympic medals raw data after cleaning and renaming columns."
+  - name: stg_olympic_medals
+    description: "Cleaning and staging raw olympic data"
     columns:
       - name: sport_name
-        description: "The name of the Olympic sport."
+        tests:
+          - not_null
+      - name: games
         tests:
           - not_null
 
-      - name: games_info
-        description: "The year and host city of the Olympic games."
+  - name: dim_sport
+    description: "Dimension table for sports"
+    columns:
+      - name: sport_id
         tests:
           - not_null
+          - unique
+      - name: sport_name
+        tests:
+          - not_null
+
+  - name: fact_medals
+    description: "Fact table with aggregated medal counts"
+    columns:
+      - name: sport
+        tests:
+          - not_null
+      - name: games_info
+        tests:
+          - not_null
+      - name: medal_count
+        tests:
+          - not_null
+      - name: medal_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Gold', 'Silver', 'Bronze']

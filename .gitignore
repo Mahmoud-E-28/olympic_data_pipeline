@@ -1,16 +1,23 @@
-# Environments
+# Virtual environment
+.venv/
 venv/
-.env
 
-# Data and Databases
-*.csv
+# dbt artifacts & logs
+logs/
+target/
+dbt_packages/
+.dbt/
+
+# DuckDB database file
 *.duckdb
+*.db
 
-# Python
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+.DS_Store
 
-# dbt
-olympic_models/target/
-olympic_models/dbt_packages/
-olympic_models/logs/
+# IDE
+.vscode/
+.idea/
