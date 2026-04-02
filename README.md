@@ -1,34 +1,76 @@
+```markdown
+<div align="center">
+
 # 🏅 Olympic Data Pipeline
 
-End-to-end data engineering project — from raw Wikipedia CSV scraping to an interactive analytics dashboard powered by **DuckDB**, **dbt**, and **Dash**.
+**End-to-end data engineering project**
+From raw Wikipedia scraping to an interactive analytics dashboard
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue?style=for-the-badge&logo=python)
+![DuckDB](https://img.shields.io/badge/DuckDB-yellow?style=for-the-badge&logo=duckdb)
+![dbt](https://img.shields.io/badge/dbt-orange?style=for-the-badge&logo=dbt)
+![Dash](https://img.shields.io/badge/Plotly_Dash-blue?style=for-the-badge&logo=plotly)
+
+</div>
 
 ---
 
-## Architecture
+## 📌 Table of Contents
+
+- [Overview](#-overview)
+- [Architecture](#-architecture)
+- [Stack](#-stack)
+- [Project Structure](#-project-structure)
+- [ETL Flow](#-etl-flow)
+- [Data Modeling](#-data-modeling)
+- [Seeds](#-seeds)
+- [dbt Run](#-dbt-run)
+- [dbt Tests](#-dbt-tests)
+- [dbt Lineage Graph](#-dbt-lineage-graph)
+- [Dashboard](#-dashboard)
+- [Orchestration with Airflow](#-orchestration-with-airflow)
+- [How to Run](#-how-to-run)
+- [Requirements](#-requirements)
+- [Author](#-author)
+
+---
+
+## 🔍 Overview
+
+This project implements a **full data engineering pipeline** for Olympic medals data.
+It covers every layer of the stack — from scraping raw data off Wikipedia,
+transforming it through **dbt** models, validating data quality, and finally
+serving it through an interactive **Dash** dashboard.
+
+---
+
+## 🏗 Architecture
 
 ```
 Raw CSV Files (Wikipedia scraping)
-        ↓
-DuckDB Local Warehouse
-        ↓
-     dbt Models
-Staging → Dimension → Fact
-        ↓
-  Dash Dashboard (Python)
-  Interactive charts & filters
+            ↓
+   DuckDB Local Warehouse
+            ↓
+        dbt Models
+  Staging → Dimension → Fact
+            ↓
+     Dash Dashboard (Python)
+     Interactive charts & filters
+            ↓
+    Airflow (Orchestration)
 ```
 
 ---
 
 ## 🛠 Stack
 
-| Layer | Tool |
-|---|---|
-| Storage & Query | DuckDB |
-| Transformation | dbt-duckdb |
-| Data Quality | dbt tests (schema.yml) |
-| Dashboard | Plotly Dash |
-| Orchestration | Local / Manual |
+| Layer           | Tool           |
+|-----------------|----------------|
+| Storage & Query | DuckDB         |
+| Transformation  | dbt-duckdb     |
+| Data Quality    | dbt tests      |
+| Dashboard       | Plotly Dash    |
+| Orchestration   | Apache Airflow |
 
 ---
 
@@ -37,7 +79,7 @@ Staging → Dimension → Fact
 ```
 olympic_data_project/
 ├── data/
-│   └── olympics.csv              # Raw data scraped from Wikipedia
+│   └── olympics.csv
 ├── include/olympic_models/
 │   ├── dbt_project.yml
 │   ├── profiles.yml
@@ -47,6 +89,8 @@ olympic_data_project/
 │       │   └── stg_medals.sql
 │       ├── dim_sport.sql
 │       └── fact_medals.sql
+├── dags/
+│   └── olympic_pipeline_dag.py
 ├── Dash.py
 ├── requirements.txt
 ├── .gitignore
@@ -57,51 +101,142 @@ olympic_data_project/
 
 ## 🔄 ETL Flow
 
-### 1. Source
-Raw Olympic medals data scraped from Wikipedia and stored as CSV, then loaded into DuckDB.
+```
+Wikipedia (BeautifulSoup)
+          ↓
+      olympics.csv
+          ↓
+   DuckDB Warehouse
+          ↓
+     dbt Transforms
+          ↓
+   Dash Dashboard
+```
 
-### 2. Staging — `stg_medals`
-- Clean column names
-- Cast data types
-- Filter null values
-
-### 3. Dimension — `dim_sport`
-Create a unique lookup table for sports.
-
-### 4. Fact Table — `fact_medals`
-Aggregate medals by country, sport, and year.
-
-### 5. Dashboard
-Dash reads directly from DuckDB and renders interactive visualizations.
+| Step          | Description                                             |
+|---------------|---------------------------------------------------------|
+| **Extract**   | Scrape Wikipedia tables using `requests` + `BeautifulSoup` |
+| **Load**      | Store raw CSV → load into DuckDB                        |
+| **Stage**     | `stg_medals` — clean names, cast types, filter nulls    |
+| **Dimension** | `dim_sport` — unique sport lookup table                 |
+| **Fact**      | `fact_medals` — aggregate by country, sport, year       |
+| **Serve**     | Dash reads directly from DuckDB                         |
 
 ---
 
-## 🧪 Data Quality Tests
+## 🌱 Seeds
 
-Tests are defined in `schema.yml`.
+> Static reference data loaded directly into DuckDB via dbt seeds.
 
-**Examples:**
-- `sport` column must not be null
-- `sport_id` must be unique and not null
-
-**Run tests:**
 ```bash
-dbt test --project-dir include/olympic_models --profiles-dir include/olympic_models
+dbt seed --project-dir include/olympic_models \
+         --profiles-dir include/olympic_models
 ```
+
+📸 **Seeds Output:**
+
+![Seeds](./screenshots/seeds.png)
 
 ---
 
-## 📊 dbt Lineage
+## 📐 Data Modeling
+
+> Star schema design for efficient analytical queries.
+
+📸 **Data Model Screenshot:**
+
+![Data Modeling](./screenshots/modeling.png)
+
+---
+
+## ▶️ dbt Run
+
+> Execute all transformation models in dependency order.
+
+```bash
+dbt run --project-dir include/olympic_models \
+        --profiles-dir include/olympic_models
+```
+
+📸 **dbt Run Output:**
+
+![dbt Run](./screenshots/run.png)
+
+---
+
+## 🧪 dbt Tests
+
+> Data quality checks defined in `schema.yml`.
+
+| Test        | Column     | Rule                  |
+|-------------|------------|-----------------------|
+| `not_null`  | `sport`    | Must have a value     |
+| `unique`    | `sport_id` | No duplicates allowed |
+| `not_null`  | `sport_id` | Must have a value     |
+
+```bash
+dbt test --project-dir include/olympic_models \
+         --profiles-dir include/olympic_models
+```
+
+📸 **dbt Test Results:**
+
+![dbt Tests](./screenshots/test.png)
+
+---
+
+## 🕸 dbt Lineage Graph
+
+> Visual dependency graph generated by dbt Docs.
+
+```bash
+dbt docs generate --project-dir include/olympic_models \
+                  --profiles-dir include/olympic_models
+
+dbt docs serve
+```
+
+📸 **Lineage Graph:**
+
+![Lineage Graph](./screenshots/lineage_graph.png)
+
+---
+
+## 📊 Dashboard
+
+> Interactive Plotly Dash app connected directly to DuckDB.
+
+**Features:**
+- 🥇 Medal counts by country
+- 🏊 Filter by sport
+- 📅 Filter by year
+- 📈 Trend charts over time
+
+```bash
+python Dash.py
+```
+
+Open **http://127.0.0.1:8050** in your browser.
+
+📸 **Dashboard Preview:**
+
+![Dashboard](./screenshots/dashboard.png)
+
+---
+
+## 🌀 Orchestration with Airflow
+
+> The pipeline is orchestrated end-to-end using Apache Airflow.
+
+**DAG Tasks:**
 
 ```
-CSV Source
-    ↓
-stg_medals
-    ↓
-dim_sport
-    ↓
-fact_medals
+scrape_data → load_to_duckdb → dbt_seed → dbt_run → dbt_test → launch_dashboard
 ```
+
+📸 **Airflow DAG:**
+
+![Airflow DAG](./screenshots/airflow.png)
 
 ---
 
@@ -116,7 +251,7 @@ cd olympic_data_project
 **2. Create a virtual environment**
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 ```
 
 **3. Install dependencies**
@@ -124,22 +259,28 @@ source .venv/bin/activate        # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**4. Run dbt models**
+**4. Run dbt seeds**
 ```bash
-dbt run --project-dir include/olympic_models --profiles-dir include/olympic_models
+dbt seed --project-dir include/olympic_models \
+         --profiles-dir include/olympic_models
 ```
 
-**5. Run data quality tests**
+**5. Run dbt models**
 ```bash
-dbt test --project-dir include/olympic_models --profiles-dir include/olympic_models
+dbt run --project-dir include/olympic_models \
+        --profiles-dir include/olympic_models
 ```
 
-**6. Launch the dashboard**
+**6. Run data quality tests**
+```bash
+dbt test --project-dir include/olympic_models \
+         --profiles-dir include/olympic_models
+```
+
+**7. Launch the dashboard**
 ```bash
 python Dash.py
 ```
-
-Open your browser at **http://127.0.0.1:8050**
 
 ---
 
@@ -153,21 +294,20 @@ duckdb
 dbt-core
 dbt-duckdb
 dash
+plotly
+apache-airflow
 ```
-
----
-
-## 📝 Notes
-
-- Data source is scraped from Wikipedia using BeautifulSoup and stored as CSV before processing.
-- The `.venv` directory is excluded from the repository to keep it lightweight.
 
 ---
 
 ## 👤 Author
 
+<div align="center">
+
 **Mahmoud Ehab**
 
-[![GitHub](https://github.com/Mahmoud-E-28)]
-[![LinkedIn](https://www.linkedin.com/in/mahmoud-ehab-data)]
+[![GitHub](https://img.shields.io/badge/GitHub-Mahmoud--E--28-black?style=for-the-badge&logo=github)](https://github.com/Mahmoud-E-28)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-mahmoud--ehab--data-blue?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/in/mahmoud-ehab-data)
 
+</div>
+```
