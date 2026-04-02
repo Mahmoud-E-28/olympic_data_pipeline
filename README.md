@@ -230,5 +230,5 @@ apache-airflow
 
 **Mahmoud Ehab**
 
-[![GitHub](https://github.com/Mahmoud-E-28)]
-[![LinkedIn](https://www.linkedin.com/in/mahmoud-ehab-data)]
+  * [LinkedIn](https://www.linkedin.com/in/mahmoud-ehab-data)
+  * [GitHub](https://github.com/Mahmoud-E-28)
